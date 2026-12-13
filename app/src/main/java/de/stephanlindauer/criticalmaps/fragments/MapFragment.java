@@ -109,6 +109,7 @@ public class MapFragment extends Fragment {
     private final LatLng defaultGeoPoint = new LatLng(52.499571, 13.4140875);
     private boolean isInitialLocationSet = false;
     private boolean isCenteringOnOwn = false;
+    private boolean isGpsStatusFixed = false;
     private ObjectAnimator gpsSearchingAnimator;
 
     private FragmentMapBinding binding;
@@ -119,7 +120,8 @@ public class MapFragment extends Fragment {
 
     private void centerLocationOnOwn() {
         isCenteringOnOwn = true;
-        if (ownLocationModel.ownLocation != null) {
+        if (isGpsStatusFixed && ownLocationModel.ownLocation != null) {
+            setGpsStatusFixed();
             CameraPosition cameraPosition =
                     new CameraPosition.Builder().target(ownLocationModel.ownLocation).build();
             animateToCameraPosition(cameraPosition);
@@ -235,7 +237,11 @@ public class MapFragment extends Fragment {
                 @Override
                 public void onMoveBegin(@NonNull MoveGestureDetector detector) {
                     isCenteringOnOwn = false;
+                    if (isGpsStatusFixed) {
+                        setGpsStatusFixed();
+                    }
                 }
+
                 @Override
                 public void onMove(@NonNull MoveGestureDetector detector) {
                 }
@@ -414,10 +420,14 @@ public class MapFragment extends Fragment {
                     int radius = progress + 200;
                     tvRadius.setText(getString(R.string.private_region_radius_display, radius));
                 }
+
                 @Override
-                public void onStartTrackingTouch(SeekBar seekBar) {}
+                public void onStartTrackingTouch(SeekBar seekBar) {
+                }
+
                 @Override
-                public void onStopTrackingTouch(SeekBar seekBar) {}
+                public void onStopTrackingTouch(SeekBar seekBar) {
+                }
             });
 
             new AlertDialog.Builder(requireActivity(), R.style.AlertDialogTheme)
@@ -486,7 +496,9 @@ public class MapFragment extends Fragment {
             return;
         }
         setGpsStatusFixed();
-        zoomToLocation(ownLocationModel.ownLocation, DEFAULT_ZOOM_LEVEL);
+        if (!isCenteringOnOwn) {
+            zoomToLocation(ownLocationModel.ownLocation, DEFAULT_ZOOM_LEVEL);
+        }
         isInitialLocationSet = true;
     }
 
@@ -587,36 +599,42 @@ public class MapFragment extends Fragment {
     }
 
     private void setGpsStatusNonexistent() {
+        isGpsStatusFixed = false;
         cancelGpsSearchingAnimationIfRunning();
         setGpsStatusCommon(R.color.map_fab_warning, R.drawable.ic_map_no_gps,
                 noGpsOnClickListener);
     }
 
     private void setGpsStatusDisabled() {
+        isGpsStatusFixed = false;
         cancelGpsSearchingAnimationIfRunning();
         setGpsStatusCommon(R.color.map_fab_warning, R.drawable.ic_map_no_gps,
                 gpsDisabledOnClickListener);
     }
 
     private void setGpsStatusNoPermissions() {
+        isGpsStatusFixed = false;
         cancelGpsSearchingAnimationIfRunning();
         setGpsStatusCommon(R.color.map_fab_warning, R.drawable.ic_map_no_gps,
                 gpsNoPermissionsOnClickListener);
     }
 
     private void setGpsStatusPermissionsPermanentlyDenied() {
+        isGpsStatusFixed = false;
         cancelGpsSearchingAnimationIfRunning();
         setGpsStatusCommon(R.color.map_fab_warning, R.drawable.ic_map_no_gps,
                 gpsPermissionsPermanentlyDeniedOnClickListener);
     }
 
     private void setGpsStatusFixed() {
+        isGpsStatusFixed = true;
         cancelGpsSearchingAnimationIfRunning();
-        setGpsStatusCommon(R.color.colorSecondary, R.drawable.ic_map_center_location,
-                centerLocationOnClickListener);
+        int iconResId = isCenteringOnOwn ? R.drawable.ic_map_auto_follow : R.drawable.ic_map_center_location;
+        setGpsStatusCommon(R.color.colorSecondary, iconResId, centerLocationOnClickListener);
     }
 
     private void setGpsStatusSearching() {
+        isGpsStatusFixed = false;
         cancelGpsSearchingAnimationIfRunning();
         setGpsStatusCommon(R.color.map_fab_searching, R.drawable.ic_map_gps_not_fixed,
                 searchingForLocationOnClickListener);
