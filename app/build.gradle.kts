@@ -35,8 +35,8 @@ android {
         applicationId = "de.stephanlindauer.criticalmaps"
         minSdk = 26
         targetSdk = 37
-        versionCode = 105
-        versionName = "3.1.3"
+        versionCode = 106
+        versionName = "3.2.0"
         vectorDrawables.useSupportLibrary = true
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
